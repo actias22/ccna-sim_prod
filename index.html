@@ -7,6 +7,41 @@
     <link rel="stylesheet" href="css/style.css">
     
     <style>
+        /* 追加: 画面左上の別サイトリンク用スタイル */
+        .top-left-link {
+            position: fixed;
+            top: 20px;
+            left: 20px;
+            z-index: 1000;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 8px 16px;
+            background-color: rgba(45, 45, 45, 0.9);
+            color: #4da3ff;
+            border: 1px solid #4da3ff;
+            border-radius: 6px;
+            text-decoration: none;
+            font-size: 14px;
+            font-weight: bold;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
+            transition: all 0.2s ease;
+        }
+        .top-left-link:hover {
+            background-color: #4da3ff;
+            color: #121212;
+        }
+        @media (max-width: 768px) {
+            .top-left-link {
+                position: static;
+                display: inline-block;
+                margin: 15px 0 0 15px;
+            }
+            .start-container {
+                padding-top: 20px;
+            }
+        }
+
         /* 追加: カード内のボタン用スタイル */
         .button-group {
             display: flex;
@@ -54,7 +89,8 @@
             cursor: default; /* カード全体のマウスポインタを通常に */
         }
     </style>
-　　
+
+    <!-- 動作検証のため一時的に認証を無効化
     <script>
         const SECRET_KEY = "actias22"; // ① ここに任意の合言葉（半角英数字）を設定してください
         const RETURN_URL = "https://script.google.com/macros/s/AKfycbwuT4rJ6aV2Gi-cOVayvDuvMSuu69w35fb6u7XfXsVJ/dev"; // ② 追い返す先のGASのURLを設定してください
@@ -74,10 +110,16 @@
             window.top.location.href = RETURN_URL;
         }
     </script>
+    -->
     <script src="js/scenario_data.js"></script>
 </head>
 
 <body>
+    <!-- ▼ 追加: 画面左上の別サイトリンク（URLと文言を書き換えてください） ▼ -->
+    <a href="https://actias22.github.io/ccna-sim/index.html" target="_blank" rel="noopener noreferrer" class="top-left-link">
+        別サイトへ移動　※最終チェックが完了した方対象 ↗
+    </a>
+
     <div class="start-container">
         <div class="title-group">
             <h1 class="main-title">CCNA Simulator</h1>
