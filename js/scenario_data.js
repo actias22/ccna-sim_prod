@@ -43,11 +43,13 @@ SW-2(config-vlan)#exit`,
 
 `SW-1(config)#int e0/2
 SW-1(config-if)#switchport mode access
-SW-1(config-if)#switchport access vlan 35`,
+SW-1(config-if)#switchport access vlan 35
+SW-1(config-if)exit`,
 
 `SW-2(config)#int e0/2
 SW-2(config-if)#switchport mode access
-SW-2(config-if)#switchport access vlan 39`,
+SW-2(config-if)#switchport access vlan 39
+SW-2(config-if)exit`,
 
 `! SW-1とSW-2の両方でLLDPをグローバルに有効化する
 SW-1、SW-2(config)#lldp run
@@ -141,7 +143,7 @@ SW-1(config-if-range)#no cdp enable`
   // -------------------------------------------------------------
   {
     id: "new_q3",
-    title: "【新】問題③",
+    title: "【新】問題②",
     image: "img/new_q3.png",
     description: `
       <div class="task-section">
@@ -159,7 +161,8 @@ SW-1(config-if-range)#no cdp enable`
 R2(config-router)#router-id 10.2.2.2
 R2(config-router)#network 10.2.2.2 0.0.0.0 area 0
 R2(config-router)#network 10.0.12.0 0.0.0.3 area 0
-R2(config-router)#network 10.0.23.0 0.0.0.15 area 0`,
+R2(config-router)#network 10.0.23.0 0.0.0.15 area 0
+R2(config-router)#exit`,
 
 `R2(config)#interface range e0/0 - 1
 R2(config-if-range)#ip ospf priority 255
@@ -193,11 +196,11 @@ OSPF processes reset`
   },
 
   // -------------------------------------------------------------
-  // 【新】問題④: IPv4 & IPv6 アドレス設定
+  // 【新】問題④-1: IPv4 & IPv6 アドレス設定
   // -------------------------------------------------------------
   {
     id: "new_q4",
-    title: "【新】問題④",
+    title: "【新】問題③-1",
     image: "img/new_q4.png",
     description: `
       <div class="task-section">
@@ -209,7 +212,6 @@ OSPF processes reset`
       "R1に、ipv4 ネットワークで使用可能な最初のホスト IP アドレスを設定します。<br>R2に、IPv4 ネットワークで使用可能な最後のホスト IP アドレスを設定します。",
       "R1 にIPv6 ネットワークで使用可能な最初のホスト IP アドレスを設定します。<br>R2 にIPv6 ネットワークで使用可能な最後のホスト IP アドレスを設定します。"
     ],
-    // ▼ 練習モード用の解答と解説を追加 ▼
     answers: [
 `R1(config)#interface e0/0
 R1(config-if)#ip address 10.0.12.5 255.255.255.252
@@ -219,10 +221,10 @@ R2(config)#interface e0/0
 R2(config-if)#ip address 10.0.12.6 255.255.255.252
 R2(config-if)#no shut`,
 
-`R1(config)#interface e0/0
+`R1(config)#interface e0/0 ※タスク１でインターフェースに入っている場合は不要です。
 R1(config-if)#ipv6 address 2001:db8:12::1/126
 
-R2(config)#interface e0/0
+R2(config)#interface e0/0　※タスク１でインターフェースに入っている場合は不要です。
 R2(config-if)#ipv6 address 2001:db8:12::3/126
 
 【解説】IPv6アドレス（/126）の計算方法
@@ -238,7 +240,7 @@ IPv6アドレスの全体は128ビットです。今回指定されているネ�
 2001:db8:12::0 （Anycast用アドレス等として予約済のため使用不可）
 2001:db8:12::1 （最初に使用可能なホストIP）
 2001:db8:12::2
-2001:db8:12::3 （最後に使用可能なホストIP　※IPv6にはブロードキャストアドレスがありません）
+2001:db8:12::3 （最後に使用可能なホストIP ※IPv6にはブロードキャストアドレスがありません）
 
 3.各機器にアドレスを割り当てる
 タスクの要件に合わせて、算出したアドレスをR1とR2にそれぞれ設定します。
@@ -253,8 +255,79 @@ R2（最後のホストIP）： 2001:db8:12::3/126`
       { device: "R1", path: "runningConfig.interfaces.Ethernet0/0.ip", expected: "10.0.12.5", message: "R1: IPv4アドレスが 10.0.12.5 に設定されていません" },
       { device: "R1", path: "runningConfig.interfaces.Ethernet0/0.mask", expected: "255.255.255.252", message: "R1: IPv4サブネットマスクが 255.255.255.252 ではありません" },
       { device: "R2", path: "runningConfig.interfaces.Ethernet0/0.ip", expected: "10.0.12.6", message: "R2: IPv4アドレスが 10.0.12.6 に設定されていません" },
+      { device: "R2", path: "runningConfig.interfaces.Ethernet0/0.mask", expected: "255.255.255.252", message: "R2: IPv4サブネットマスクが 255.255.255.252 ではありません" },
       { device: "R1", path: "runningConfig.interfaces.Ethernet0/0.ipv6", expected: "2001:db8:12::1/126", message: "R1: IPv6アドレスが 2001:db8:12::1/126 に設定されていません" },
       { device: "R2", path: "runningConfig.interfaces.Ethernet0/0.ipv6", expected: "2001:db8:12::3/126", message: "R2: IPv6アドレスが 2001:db8:12::3/126 に設定されていません" },
+      { device: "R1", path: "runningConfig.interfaces.Ethernet0/0.status", expected: "up", message: "R1: インターフェースが起動していません (no shut)" },
+      { device: "R2", path: "runningConfig.interfaces.Ethernet0/0.status", expected: "up", message: "R2: インターフェースが起動していません (no shut)" },
+      { device: "R1", path: "runningConfig.startupConfig", condition: (val) => val != null, message: "R1: 設定が保存されていません (copy run start を実行してください)" },
+      { device: "R2", path: "runningConfig.startupConfig", condition: (val) => val != null, message: "R2: 設定が保存されていません (copy run start を実行してください)" }
+    ]
+  },
+
+  // -------------------------------------------------------------
+  // 【新】問題④-2: IPv4 & IPv6 アドレス設定（別パターン）
+  // -------------------------------------------------------------
+  {
+    id: "new_q4_2",
+    title: "【新】問題③-2",
+    image: "img/new_q4-2.png",
+    description: `
+      <div class="task-section">
+        <p><strong>ガイドライン</strong></p>
+        <p>指定されたサブネットを使用して、R1およびR2のインターフェースに適切なIPアドレスを設定してください。</p>
+      </div>
+    `,
+    tasks: [
+      "R1に、ipv4 ネットワークで使用可能な最初のホスト IP アドレスを設定します。<br>R2に、IPv4 ネットワークで使用可能な最後のホスト IP アドレスを設定します。",
+      "R1 にIPv6 ネットワークで使用可能な最初のホスト IP アドレスを設定します。<br>R2 にIPv6 ネットワークで使用可能な最後のホスト IP アドレスを設定します。"
+    ],
+    answers: [
+`R1(config)#interface e0/0
+R1(config-if)#ip address 10.0.12.17 255.255.255.252
+R1(config-if)#no shut
+
+R2(config)#interface e0/0
+R2(config-if)#ip address 10.0.12.18 255.255.255.252
+R2(config-if)#no shut`,
+
+`R1(config)#interface e0/0　※タスク１でインターフェースに入っている場合は不要です。
+R1(config-if)#ipv6 address 2001:db8:12::11/126
+
+R2(config)#interface e0/0　※タスク１でインターフェースに入っている場合は不要です。
+R2(config-if)#ipv6 address 2001:db8:12::13/126
+
+【解説】IPv6アドレス（/126）の計算方法
+プレフィックス長 /126 のIPv6ネットワークから、割り当て可能な「最初」と「最後」のホストIPアドレスを算出する手順は下記となります。
+
+1. ホスト部のビット数を確認する
+IPv6アドレスの全体は128ビットです。今回指定されているネットワークのプレフィックス長は /126 のため、128から126を引いた残りのビット数がホスト部となります。
+128ビット - 126ビット = 2ビット
+
+2. サブネット内のアドレス範囲を割り出す
+ホスト部が2ビットの場合、作ることができるアドレスのパターンは 2の2乗 で合計 4個 となります。
+指定されたサブネット 2001:db8:12::10/126 における末尾の4パターンは以下の通りです。
+2001:db8:12::10 （Anycast用アドレス等として予約済のため使用不可）
+2001:db8:12::11 （最初に使用可能なホストIP）
+2001:db8:12::12
+2001:db8:12::13 （最後に使用可能なホストIP ※IPv6にはブロードキャストアドレスがありません）
+
+3. 各機器にアドレスを割り当てる
+タスクの要件に合わせて、算出したアドレスをR1とR2にそれぞれ設定します。
+R1（最初のホストIP）： 2001:db8:12::11/126
+R2（最後のホストIP）： 2001:db8:12::13/126`
+    ],
+    devices: [
+      { name: "R1", type: "router", physicalPorts: ["Ethernet0/0"] },
+      { name: "R2", type: "router", physicalPorts: ["Ethernet0/0"] }
+    ],
+    validations: [
+      { device: "R1", path: "runningConfig.interfaces.Ethernet0/0.ip", expected: "10.0.12.17", message: "R1: IPv4アドレスが 10.0.12.17 に設定されていません" },
+      { device: "R1", path: "runningConfig.interfaces.Ethernet0/0.mask", expected: "255.255.255.252", message: "R1: IPv4サブネットマスクが 255.255.255.252 ではありません" },
+      { device: "R2", path: "runningConfig.interfaces.Ethernet0/0.ip", expected: "10.0.12.18", message: "R2: IPv4アドレスが 10.0.12.18 に設定されていません" },
+      { device: "R2", path: "runningConfig.interfaces.Ethernet0/0.mask", expected: "255.255.255.252", message: "R2: IPv4サブネットマスクが 255.255.255.252 ではありません" },
+      { device: "R1", path: "runningConfig.interfaces.Ethernet0/0.ipv6", expected: "2001:db8:12::11/126", message: "R1: IPv6アドレスが 2001:db8:12::11/126 に設定されていません" },
+      { device: "R2", path: "runningConfig.interfaces.Ethernet0/0.ipv6", expected: "2001:db8:12::13/126", message: "R2: IPv6アドレスが 2001:db8:12::13/126 に設定されていません" },
       { device: "R1", path: "runningConfig.interfaces.Ethernet0/0.status", expected: "up", message: "R1: インターフェースが起動していません (no shut)" },
       { device: "R2", path: "runningConfig.interfaces.Ethernet0/0.status", expected: "up", message: "R2: インターフェースが起動していません (no shut)" },
       { device: "R1", path: "runningConfig.startupConfig", condition: (val) => val != null, message: "R1: 設定が保存されていません (copy run start を実行してください)" },
@@ -267,7 +340,7 @@ R2（最後のホストIP）： 2001:db8:12::3/126`
   // -------------------------------------------------------------
   {
     id: "new_q5",
-    title: "【新】問題⑤",
+    title: "【新】問題④　※変更有",
     image: "img/new_q5.png",
     description: `
       <div class="task-section">
@@ -276,8 +349,8 @@ R2（最後のホストIP）： 2001:db8:12::3/126`
       </div>
     `,
     tasks: [
-      "IEEE 標準フレームタグ付け方式を使用して、ポートEO/0とE0/1 上でSW1 と SW2間のトランクを設定します。<br>またVLAN1,11,12のみが通信出来るように設定します",
-      "vlan12のみを許可するようにSW1のe0/2を設定します",
+      "IEEE 標準フレームタグ付け方式を使用して、ポートEO/0とE0/1 上でSW1 と SW2間のトランクを設定します。<br>またVLAN1,12,22のみが通信出来るように設定します",
+      "vlan12,22を許可するようにSW1のe0/2を設定します",
       "Sw1とSw2でLACPを設定します。<br>E0/0とEO/1を単一の論理リンクに統合し、トランク構成はそのまま維持します。<br>リンクに番号12を割り当てます。<br>両方のリンクでネゴシエーションを行う必要があります。"
     ],
     // ▼ 練習モード用の解答を追加 ▼
@@ -285,24 +358,24 @@ R2（最後のホストIP）： 2001:db8:12::3/126`
 `Sw1,Sw2(config)#interface range e0/0 - 1
 Sw1,Sw2(config-if-range)#switchport trunk encapsulation dot1q
 Sw1,Sw2(config-if-range)#switchport mode trunk
-Sw1,Sw2(config-if-range)#switchport trunk allowed vlan 1,11,12`,
+Sw1,Sw2(config-if-range)#switchport trunk allowed vlan 1,12,22`,
 
 `Sw1(config)#interface e0/2
 Sw1(config-if)#switchport trunk encapsulation dot1q
 Sw1(config-if)#switchport mode trunk
-Sw1(config-if)#switchport trunk allowed vlan 12`,
+Sw1(config-if)#switchport trunk allowed vlan 12,22`,
 
-`Sw1,Sw2(config)#interface range e0/0 - 1
+`Sw1,Sw2(config)#interface range e0/0 - 1　※タスク１でインターフェースに入っている場合は不要です。
 Sw1,Sw2(config-if-range)#channel-group 12 mode active`
     ],
     devices: [
       { name: "Sw1", type: "switch", physicalPorts: ["Ethernet0/0", "Ethernet0/1", "Ethernet0/2"] },
-      { name: "Sw2", type: "switch", physicalPorts: ["Ethernet0/0", "Ethernet0/1"] }
+      { name: "Sw2", type: "switch", physicalPorts: ["Ethernet0/0", "Ethernet0/1", "Ethernet0/2"] }
     ],
     validations: [
       { device: "Sw1", path: "runningConfig.interfaces.Ethernet0/0.switchport.encapsulation", expected: "dot1q", message: "Sw1: E0/0 のトランクカプセル化が dot1q ではありません" },
       { device: "Sw1", path: "runningConfig.interfaces.Ethernet0/0.switchport.mode", expected: "trunk", message: "Sw1: E0/0 が trunk モードではありません" },
-      { device: "Sw1", path: "runningConfig.interfaces.Ethernet0/0.switchport.allowed_vlans", match: "containsAll", expected: ["1", "11", "12"], message: "Sw1: E0/0 で VLAN 1, 11, 12 が許可されていません" },
+      { device: "Sw1", path: "runningConfig.interfaces.Ethernet0/0.switchport.allowed_vlans", match: "containsAll", expected: ["1", "12", "22"], message: "Sw1: E0/0 で VLAN 1, 12, 22 が許可されていません" },
       { device: "Sw1", path: "runningConfig.interfaces.Ethernet0/0.channelGroup.id", expected: "12", message: "Sw1: E0/0 が channel-group 12 に設定されていません" },
       { device: "Sw1", path: "runningConfig.interfaces.Ethernet0/0.channelGroup.mode", expected: "active", message: "Sw1: E0/0 の LACPモード が active ではありません" },
       
@@ -311,7 +384,7 @@ Sw1,Sw2(config-if-range)#channel-group 12 mode active`
       
       { device: "Sw1", path: "runningConfig.interfaces.Ethernet0/2.switchport.encapsulation", expected: "dot1q", message: "Sw1: E0/2 のトランクカプセル化が dot1q ではありません" },
       { device: "Sw1", path: "runningConfig.interfaces.Ethernet0/2.switchport.mode", expected: "trunk", message: "Sw1: E0/2 が trunk モードではありません" },
-      { device: "Sw1", path: "runningConfig.interfaces.Ethernet0/2.switchport.allowed_vlans", match: "contains", expected: "12", message: "Sw1: E0/2 で VLAN 12 が許可されていません" },
+      { device: "Sw1", path: "runningConfig.interfaces.Ethernet0/2.switchport.allowed_vlans", match: "containsAll", expected: ["12", "22"], message: "Sw1: E0/2 で VLAN 12, 22 が許可されていません" },
       
       { device: "Sw1", path: "runningConfig.startupConfig", condition: (val) => val != null, message: "Sw1: 設定が保存されていません (copy run start を実行してください)" },
       { device: "Sw2", path: "runningConfig.startupConfig", condition: (val) => val != null, message: "Sw2: 設定が保存されていません (copy run start を実行してください)" }
@@ -348,7 +421,8 @@ Sw1,Sw2(config-vlan)# exit`,
 `Sw1,Sw2(config)# int range e0/1 - 3
 Sw1,Sw2(config-if-range)# switchport mode access
 Sw1,Sw2(config-if-range)# switchport access vlan 77
-Sw1,Sw2(config-if-range)# switchport voice vlan 177`,
+Sw1,Sw2(config-if-range)# switchport voice vlan 177
+Sw1,Sw2(config-if-range)#exit`,
 
 `Sw1,Sw2(config)# lldp run
 Sw1,Sw2(config)# int e0/0
@@ -389,7 +463,7 @@ Sw1,Sw2(config-if)# lldp receive`
   // -------------------------------------------------------------
   {
     id: "new_q7",
-    title: "【新】問題⑦",
+    title: "【新】問題⑤",
     image: "img/new_q7.png",
     description: `
       <div class="task-section">
@@ -409,11 +483,13 @@ Sw1,Sw2(config-if)# lldp receive`
 `SW-1(config)#int e0/1
 SW-1(config-if)#switchport mode access
 SW-1(config-if)#switchport access vlan 10
-SW-1(config-if)#switchport voice vlan 11`,
+SW-1(config-if)#switchport voice vlan 11
+SW-1(config-if)#exit`,
 
 `SW-2(config)#int e0/1
 SW-2(config-if)#switchport mode access
-SW-2(config-if)#switchport access vlan 30`,
+SW-2(config-if)#switchport access vlan 30
+SW-2(config-if)#exit`,
 
 `SW-1(config)#vlan 10
 SW-1(config-vlan)#name Engineering
@@ -422,7 +498,8 @@ SW-1(config-vlan)#exit`,
 `SW-1、SW-2(config)#lldp run
 SW-1、SW-2(config)#int e0/0
 SW-1、SW-2(config-if)#lldp transmit
-SW-1、SW-2(config-if)#lldp receive`,
+SW-1、SW-2(config-if)#lldp receive
+SW-1、SW-2(config-if)#exit`,
 
 `SW-1(config)#int e0/2
 SW-1(config-if)#no cdp enable`
@@ -457,61 +534,52 @@ SW-1(config-if)#no cdp enable`
   // -------------------------------------------------------------
   {
     id: "new_q8",
-    title: "【新】問題⑧",
+    title: "【新】問題⑥　※変更有",
     image: "img/new_q8.png",
     description: `
       <div class="task-section">
         <p><strong>ガイドライン</strong></p>
-        <p>3台のスイッチすべてにVLAN35と45が設定されています。すべての物理接続がインストールおよび検証済みです。すべてのスイッチ間リンクが動作している必要があります。</p>
+        <p>2台のスイッチすべてにVLAN35と45が設定されています。すべての物理接続がインストールおよび検証済みです。すべてのスイッチ間リンクが動作している必要があります。</p>
       </div>
     `,
     tasks: [
-      "1. SW-1とSW2のスイッチポートe0/0とe0/1を802.1qトランキング用に設定し、すべてのVLANを許可する",
-      "2. SW-1 e0/2、SW-2 e0/2、SW-3 e0/0およびe0/1のスイッチ間リンクをネイティブVLAN35を使用するように設定します。",
-      "3. SW-1とSW-2のスイッチポートe0/0とe0/1をリンクアグリゲーション用に設定する。SW1はLACPを直ちにネゴシエートし、SW-2はLACP要求にのみ応答する必要がある。"
+      "1. SW-1とSW-2のスイッチポートe0/0とe0/1を802.1qトランキング用に設定し、すべてのVLANを許可する",
+      "2. SW-1とSW-2のe0/0およびe0/1のスイッチ間リンクをネイティブVLAN35を使用するように設定します。",
+      "3. SW-1とSW-2のスイッチポートe0/0とe0/1をリンクアグリゲーション用に設定する。SW-1はLACPを直ちにネゴシエートし、SW-2はLACP要求にのみ応答する必要がある。"
     ],
-    // ▼ 練習モード用の解答と解説を追加 ▼
+    // ▼ 練習モード用の解答と解説 ▼
     answers: [
 `SW-1、SW-2(config)# int range e0/0 - 1
 SW-1、SW-2(config-if-range)# switchport trunk encapsulation dot1q
-SW-1、SW-2(config-if-range)# switchport mode trunk`,
+SW-1、SW-2(config-if-range)# switchport mode trunk
+SW-1、SW-2(config-if-range)# exit`,
 
 `SW-1、SW-2 (config)# no logging console
-SW-1、SW-2 (config)# int e0/2
-SW-1、SW-2(config-if)# switchport trunk encapsulation dot1q
-SW-1、SW-2(config-if)# switchport mode trunk
-SW-1、SW-2(config-if)# switchport trunk native vlan 35
-
-SW-3 (config)# no logging console
-SW-3 (config)# int range e0/0 - 1
-SW-3 (config-if-range)# switchport trunk encapsulation dot1q
-SW-3 (config-if-range)# switchport mode trunk
-SW-3 (config-if-range)# switchport trunk native vlan 35
+SW-1、SW-2 (config)# int range e0/0 - 1　
+SW-1、SW-2(config-if-range)# switchport trunk native vlan 35
 
 【解説】
 no logging consoleコマンドはログの出力を停止するコマンドです。
 ネイティブVLANの設定変更を行うと、対向スイッチとのネイティブVLAN不一致でログ大量に出力されコマンドの実行がしにくくなるので無効化することでコマンドをスムーズに実行できるようになります。`,
 
-`SW-1(config)# int range e0/0 - 1
+`SW-1(config)# int range e0/0 - 1　※他のタスクでインターフェースに入っている場合は不要
 SW-1(config-if-range)# channel-group 12 mode active
 
-SW-2(config)# int range e0/0 - 1
+SW-2(config)# int range e0/0 - 1　※他のタスクでインターフェースに入っている場合は不要
 SW-2(config-if-range)# channel-group 12 mode passive`
     ],
     devices: [
-      { name: "SW-1", type: "switch", physicalPorts: ["Ethernet0/0", "Ethernet0/1", "Ethernet0/2"] },
-      { name: "SW-2", type: "switch", physicalPorts: ["Ethernet0/0", "Ethernet0/1", "Ethernet0/2"] },
-      { name: "SW-3", type: "switch", physicalPorts: ["Ethernet0/0", "Ethernet0/1"] }
+      { name: "SW-1", type: "switch", physicalPorts: ["Ethernet0/0", "Ethernet0/1"] },
+      { name: "SW-2", type: "switch", physicalPorts: ["Ethernet0/0", "Ethernet0/1"] }
     ],
     validations: [
       // SW-1
       { device: "SW-1", path: "runningConfig.interfaces.Ethernet0/0.switchport.encapsulation", expected: "dot1q", message: "SW-1: E0/0 の trunk encapsulation が dot1q ではありません" },
       { device: "SW-1", path: "runningConfig.interfaces.Ethernet0/0.switchport.mode", expected: "trunk", message: "SW-1: E0/0 が trunk モードではありません" },
+      { device: "SW-1", path: "runningConfig.interfaces.Ethernet0/0.switchport.native_vlan", expected: "35", message: "SW-1: E0/0 の native vlan が 35 に設定されていません" },
       { device: "SW-1", path: "runningConfig.interfaces.Ethernet0/1.switchport.encapsulation", expected: "dot1q", message: "SW-1: E0/1 の trunk encapsulation が dot1q ではありません" },
       { device: "SW-1", path: "runningConfig.interfaces.Ethernet0/1.switchport.mode", expected: "trunk", message: "SW-1: E0/1 が trunk モードではありません" },
-      { device: "SW-1", path: "runningConfig.interfaces.Ethernet0/2.switchport.encapsulation", expected: "dot1q", message: "SW-1: E0/2 の trunk encapsulation が dot1q ではありません" },
-      { device: "SW-1", path: "runningConfig.interfaces.Ethernet0/2.switchport.mode", expected: "trunk", message: "SW-1: E0/2 が trunk モードではありません" },
-      { device: "SW-1", path: "runningConfig.interfaces.Ethernet0/2.switchport.native_vlan", expected: "35", message: "SW-1: E0/2 の native vlan が 35 に設定されていません" },
+      { device: "SW-1", path: "runningConfig.interfaces.Ethernet0/1.switchport.native_vlan", expected: "35", message: "SW-1: E0/1 の native vlan が 35 に設定されていません" },
       { device: "SW-1", path: "runningConfig.interfaces.Ethernet0/0.channelGroup.id", expected: "12", message: "SW-1: E0/0 に channel-group 12 が設定されていません" },
       { device: "SW-1", path: "runningConfig.interfaces.Ethernet0/0.channelGroup.mode", expected: "active", message: "SW-1: E0/0 の channel-group mode が active ではありません" },
       { device: "SW-1", path: "runningConfig.interfaces.Ethernet0/1.channelGroup.id", expected: "12", message: "SW-1: E0/1 に channel-group 12 が設定されていません" },
@@ -519,25 +587,17 @@ SW-2(config-if-range)# channel-group 12 mode passive`
       // SW-2
       { device: "SW-2", path: "runningConfig.interfaces.Ethernet0/0.switchport.encapsulation", expected: "dot1q", message: "SW-2: E0/0 の trunk encapsulation が dot1q ではありません" },
       { device: "SW-2", path: "runningConfig.interfaces.Ethernet0/0.switchport.mode", expected: "trunk", message: "SW-2: E0/0 が trunk モードではありません" },
+      { device: "SW-2", path: "runningConfig.interfaces.Ethernet0/0.switchport.native_vlan", expected: "35", message: "SW-2: E0/0 の native vlan が 35 に設定されていません" },
       { device: "SW-2", path: "runningConfig.interfaces.Ethernet0/1.switchport.encapsulation", expected: "dot1q", message: "SW-2: E0/1 の trunk encapsulation が dot1q ではありません" },
       { device: "SW-2", path: "runningConfig.interfaces.Ethernet0/1.switchport.mode", expected: "trunk", message: "SW-2: E0/1 が trunk モードではありません" },
-      { device: "SW-2", path: "runningConfig.interfaces.Ethernet0/2.switchport.encapsulation", expected: "dot1q", message: "SW-2: E0/2 の trunk encapsulation が dot1q ではありません" },
-      { device: "SW-2", path: "runningConfig.interfaces.Ethernet0/2.switchport.mode", expected: "trunk", message: "SW-2: E0/2 が trunk モードではありません" },
-      { device: "SW-2", path: "runningConfig.interfaces.Ethernet0/2.switchport.native_vlan", expected: "35", message: "SW-2: E0/2 の native vlan が 35 に設定されていません" },
+      { device: "SW-2", path: "runningConfig.interfaces.Ethernet0/1.switchport.native_vlan", expected: "35", message: "SW-2: E0/1 の native vlan が 35 に設定されていません" },
       { device: "SW-2", path: "runningConfig.interfaces.Ethernet0/0.channelGroup.id", expected: "12", message: "SW-2: E0/0 に channel-group 12 が設定されていません" },
       { device: "SW-2", path: "runningConfig.interfaces.Ethernet0/0.channelGroup.mode", expected: "passive", message: "SW-2: E0/0 の channel-group mode が passive ではありません" },
       { device: "SW-2", path: "runningConfig.interfaces.Ethernet0/1.channelGroup.id", expected: "12", message: "SW-2: E0/1 に channel-group 12 が設定されていません" },
       { device: "SW-2", path: "runningConfig.interfaces.Ethernet0/1.channelGroup.mode", expected: "passive", message: "SW-2: E0/1 の channel-group mode が passive ではありません" },
-      // SW-3
-      { device: "SW-3", path: "runningConfig.interfaces.Ethernet0/0.switchport.encapsulation", expected: "dot1q", message: "SW-3: E0/0 の trunk encapsulation が dot1q ではありません" },
-      { device: "SW-3", path: "runningConfig.interfaces.Ethernet0/0.switchport.mode", expected: "trunk", message: "SW-3: E0/0 が trunk モードではありません" },
-      { device: "SW-3", path: "runningConfig.interfaces.Ethernet0/0.switchport.native_vlan", expected: "35", message: "SW-3: E0/0 の native vlan が 35 に設定されていません" },
-      { device: "SW-3", path: "runningConfig.interfaces.Ethernet0/1.switchport.encapsulation", expected: "dot1q", message: "SW-3: E0/1 の trunk encapsulation が dot1q ではありません" },
-      { device: "SW-3", path: "runningConfig.interfaces.Ethernet0/1.switchport.mode", expected: "trunk", message: "SW-3: E0/1 が trunk モードではありません" },
-      { device: "SW-3", path: "runningConfig.interfaces.Ethernet0/1.switchport.native_vlan", expected: "35", message: "SW-3: E0/1 の native vlan が 35 に設定されていません" },
+      // 保存チェック
       { device: "SW-1", path: "runningConfig.startupConfig", condition: (val) => val != null, message: "SW-1: 設定が保存されていません (copy run start を実行してください)" },
-      { device: "SW-2", path: "runningConfig.startupConfig", condition: (val) => val != null, message: "SW-2: 設定が保存されていません (copy run start を実行してください)" },
-      { device: "SW-3", path: "runningConfig.startupConfig", condition: (val) => val != null, message: "SW-3: 設定が保存されていません (copy run start を実行してください)" }
+      { device: "SW-2", path: "runningConfig.startupConfig", condition: (val) => val != null, message: "SW-2: 設定が保存されていません (copy run start を実行してください)" }
     ]
   },
 
@@ -546,7 +606,7 @@ SW-2(config-if-range)# channel-group 12 mode passive`
   // -------------------------------------------------------------
   {
     id: "new_q9",
-    title: "【新】問題⑨",
+    title: "【新】問題⑦",
     image: "img/new_q9.png",
     description: `
       <div class="task-section">
@@ -579,7 +639,136 @@ SW-2(config-if-range)# channel-group 12 mode passive`
       { device: "R1", path: "runningConfig.logs", condition: (logs) => logs && logs.some(l => l.command === 'clear' && l.target === 'ip ospf process'), message: "R1: OSPFプロセスのクリアが実行されていません" },
       { device: "R1", path: "runningConfig.startupConfig", condition: (val) => val != null, message: "R1: 設定が保存されていません (copy run start を実行してください)" }
     ]
-  }
+  },
 
+  // -------------------------------------------------------------
+  // 【新】問題⑩: デフォルトルート（スタティックルーティング）
+  // -------------------------------------------------------------
+  {
+    id: "new_q10",
+    title: "【新】問題⑧",
+    image: "img/new_q10.png", // 必要に応じてファイル名/パスを調整してください
+    description: `
+      <div class="task-section">
+        <p><strong>ガイドライン</strong></p>
+        <p>DH、HQ、およびブランチ(DC)ルータに対し、インターネット接続のためのデフォルトルート(スタティックルーティング)を正しく設定し、設定を保存してください。</p>
+      </div>
+    `,
+    tasks: [
+      "1. DHからISPへのデフォルトルートを設定する",
+      "2. HQからDH経由でインターネット接続するデフォルトルートを設定する",
+      "3. ブランチ(DC)から最小ホップ数でインターネットへ接続するデフォルトルートを設定する"
+    ],
+    answers: [
+`DH(config)#ip route 0.0.0.0 0.0.0.0 209.165.201.1`,
+
+`HQ(config)#ip route 0.0.0.0 0.0.0.0 10.0.23.1`,
+
+`Branch(config)#ip route 0.0.0.0 0.0.0.0 10.0.44.1`
+    ],
+    devices: [
+      { name: "DH", type: "router", physicalPorts: ["Ethernet0/0", "Ethernet0/1", "Ethernet0/2"] },
+      { name: "HQ", type: "router", physicalPorts: ["Ethernet0/0", "Ethernet0/1"] },
+      { name: "Branch", type: "router", physicalPorts: ["Ethernet0/0", "Ethernet0/1"] }
+    ],
+    validations: [
+      { 
+        device: "DH", 
+        path: "runningConfig", 
+        condition: (config) => config?.routing?.staticRoutes?.some(r => r.destination === '0.0.0.0' && r.mask === '0.0.0.0' && r.nextHop === '209.165.201.1'), 
+        message: "DH: ISPへのデフォルトルート（209.165.201.1）が正しく設定されていません" 
+      },
+      { 
+        device: "HQ", 
+        path: "runningConfig", 
+        condition: (config) => config?.routing?.staticRoutes?.some(r => r.destination === '0.0.0.0' && r.mask === '0.0.0.0' && r.nextHop === '10.0.23.1'), 
+        message: "HQ: DH経由のデフォルトルート（10.0.23.1）が正しく設定されていません" 
+      },
+      { 
+        device: "Branch", 
+        path: "runningConfig", 
+        condition: (config) => config?.routing?.staticRoutes?.some(r => r.destination === '0.0.0.0' && r.mask === '0.0.0.0' && r.nextHop === '10.0.44.1'), 
+        message: "Branch: インターネットへの最小ホップのデフォルトルート（10.0.44.1）が正しく設定されていません" 
+      },
+      { device: "DH", path: "runningConfig.startupConfig", condition: (val) => val != null, message: "DH: 設定が保存されていません (copy run start を実行してください)" },
+      { device: "HQ", path: "runningConfig.startupConfig", condition: (val) => val != null, message: "HQ: 設定が保存されていません (copy run start を実行してください)" },
+      { device: "Branch", path: "runningConfig.startupConfig", condition: (val) => val != null, message: "Branch: 設定が保存されていません (copy run start を実行してください)" }
+    ]
+  },
+
+
+  
+// -------------------------------------------------------------
+  // 【新】問題⑪: 浮動スタティックルート（バックアプホストルート）
+  // -------------------------------------------------------------
+  {
+    id: "new_q11",
+    title: "【新】問題⑨",
+    image: "img/new_q11.png",
+    description: `
+      <div class="task-section">
+        <p><strong>ガイドライン</strong></p>
+        <p>SJC、SQL、およびOAKルータに対して、デフォルトルートおよびAD値を考慮したプライマリ/バックアップのホストルートを設定し、設定を保存してください。</p>
+      </div>
+    `,
+    tasks: [
+      "1. SJCからISPを経由するデフォルトルートを設定する",
+      "2. SQLからPCへのホストルート(プライマリ/浮動バックアップ)を設定する",
+      "3. OAKからWebサーバへのホストルート(プライマリ/浮動バックアップ)を設定する"
+    ],
+    answers: [
+`SJC(config)#ip route 0.0.0.0 0.0.0.0 209.165.201.2`,
+
+`SQL(config)#ip route 10.10.44.2 255.255.255.255 10.10.54.1
+SQL(config)#ip route 10.10.44.2 255.255.255.255 10.10.10.1 10`,
+
+`OAK(config)#ip route 209.165.202.129 255.255.255.255 10.10.54.2
+OAK(config)#ip route 209.165.202.129 255.255.255.255 10.10.10.2 10`
+    ],
+    devices: [
+      { name: "SJC", type: "router", physicalPorts: ["Ethernet0/0", "Ethernet0/1", "Ethernet0/2"] },
+      { name: "SQL", type: "router", physicalPorts: ["Ethernet0/0", "Ethernet0/1", "Ethernet0/2"] },
+      { name: "OAK", type: "router", physicalPorts: ["Ethernet0/0", "Ethernet0/1", "Ethernet0/2"] }
+    ],
+    validations: [
+      // SJCの判定
+      { 
+        device: "SJC", 
+        path: "runningConfig", 
+        condition: (config) => config?.routing?.staticRoutes?.some(r => r.destination === '0.0.0.0' && r.mask === '0.0.0.0' && r.nextHop === '209.165.201.2'), 
+        message: "SJC: ISPへのデフォルトルート（209.165.201.2）が正しく設定されていません" 
+      },
+      // SQLの判定
+      { 
+        device: "SQL", 
+        path: "runningConfig", 
+        condition: (config) => config?.routing?.staticRoutes?.some(r => r.destination === '10.10.44.2' && r.mask === '255.255.255.255' && r.nextHop === '10.10.54.1' && (r.distance === 1 || r.distance === undefined)), 
+        message: "SQL: PCへのプライマリホストルート（10.10.54.1）が正しく設定されていません" 
+      },
+      { 
+        device: "SQL", 
+        path: "runningConfig", 
+        condition: (config) => config?.routing?.staticRoutes?.some(r => r.destination === '10.10.44.2' && r.mask === '255.255.255.255' && r.nextHop === '10.10.10.1' && r.distance === 10), 
+        message: "SQL: PCへの浮動バックアップホストルート（10.10.10.1、AD: 10）が正しく設定されていません" 
+      },
+      // OAKの判定
+      { 
+        device: "OAK", 
+        path: "runningConfig", 
+        condition: (config) => config?.routing?.staticRoutes?.some(r => r.destination === '209.165.202.129' && r.mask === '255.255.255.255' && r.nextHop === '10.10.54.2' && (r.distance === 1 || r.distance === undefined)), 
+        message: "OAK: Webサーバへのプライマリホストルート（10.10.54.2）が正しく設定されていません" 
+      },
+      { 
+        device: "OAK", 
+        path: "runningConfig", 
+        condition: (config) => config?.routing?.staticRoutes?.some(r => r.destination === '209.165.202.129' && r.mask === '255.255.255.255' && r.nextHop === '10.10.10.2' && r.distance === 10), 
+        message: "OAK: Webサーバへの浮動バックアップホストルート（10.10.10.2、AD: 10）が正しく設定されていません" 
+      },
+      // 保存の判定
+      { device: "SJC", path: "runningConfig.startupConfig", condition: (val) => val != null, message: "SJC: 設定が保存されていません (copy run start を実行してください)" },
+      { device: "SQL", path: "runningConfig.startupConfig", condition: (val) => val != null, message: "SQL: 設定が保存されていません (copy run start を実行してください)" },
+      { device: "OAK", path: "runningConfig.startupConfig", condition: (val) => val != null, message: "OAK: 設定が保存されていません (copy run start を実行してください)" }
+    ]
+  }
   
 ]; // ← シナリオ配列の閉じカッコ
