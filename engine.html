@@ -384,7 +384,6 @@
                 return prefix + match[2];
             }
 
-            // ▼ 修正: ハイフンが含まれる場合のパースエラー処理を強化 ▼
             function parseInterfaceRange(rangeStr) {
                 const interfaces = [];
                 const parts = rangeStr.split(',');
@@ -393,7 +392,6 @@
                     if (part.includes('-')) {
                         const [startStr, endStr] = part.split('-').map(s => s.trim());
                         const normalizedStart = normalizeInterfaceName(startStr);
-                        // Ethernet等の文字が含まれているかをチェック
                         const match = normalizedStart.match(/^([a-zA-Z-]+[\d\/]*\/)?(\d+)$/);
                         if (match && match[1]) {
                             const prefix = match[1];
@@ -402,7 +400,6 @@
                             const endNum = endMatch ? parseInt(endMatch[0]) : startNum;
                             for (let i = startNum; i <= endNum; i++) interfaces.push(`${prefix}${i}`);
                         } else {
-                            // プレフィックスがない場合はそのまま入れる（後続のチェックで弾かれる）
                             interfaces.push(normalizedStart);
                         }
                     } else {
@@ -459,7 +456,8 @@
                         candidates = ['access-group', 'address', 'authentication', 'dhcp', 'flow', 'hello-interval', 'helper-address', 'inspect', 'ips', 'mtu', 'nat', 'ospf', 'proxy-arp', 'split-horizon', 'summary-address', 'virtual-reassembly'];
                     }
                 }
-                else if (words.length === 2 && words[0].startsWith('conf')) {
+                // ▼ 修正: conft 等で補完候補が出ないように厳密化 ▼
+                else if (words.length === 2 && 'configure'.startsWith(words[0].toLowerCase()) && words[0].length >= 4) {
                     candidates = ['terminal'];
                 } 
                 else if (words.length === 2 && words[0] === 'copy') {
@@ -568,8 +566,12 @@
                 candidates = candidates.filter(c => !c.startsWith('<') && c !== 'A.B.C.D');
 
                 if (candidates.length === 1) {
+                    // ▼ 修正: 実機同様に補完前の行を残して改行 ▼
+                    appendToTerminal(`${promptSpan.textContent}${currentInput}`);
+                    
                     words[words.length - 1] = candidates[0];
                     commandInput.value = words.join(' ') + ' ';
+                    commandInput.setSelectionRange(commandInput.value.length, commandInput.value.length);
                     syncInputDisplay();
                 } else if (candidates.length > 1) {
                     let commonPrefix = candidates[0];
@@ -582,8 +584,12 @@
                     }
                     const lastWord = words[words.length - 1] || '';
                     if (commonPrefix.length > lastWord.length) {
+                        // ▼ 修正: 部分補完が発生した場合も改行 ▼
+                        appendToTerminal(`${promptSpan.textContent}${currentInput}`);
+                        
                         words[words.length - 1] = commonPrefix;
                         commandInput.value = words.join(' ');
+                        commandInput.setSelectionRange(commandInput.value.length, commandInput.value.length);
                         syncInputDisplay();
                     }
                 }
@@ -622,7 +628,13 @@
             }
 
             function processUserModeCommand(mainCommand, args, rawVal) {
-                if (mainCommand.startsWith('en')) { deviceState.mode = 'privileged'; updatePrompt(); return; }
+                // ▼ 修正: en / ena / enab / enabl / enable のみ許可（eneble 等のスペルミスを弾く） ▼
+                if ('enable'.startsWith(mainCommand) && mainCommand.length >= 2) {
+                    if (args.length > 1) { showInvalidMarker(rawVal, args, 1); return; }
+                    deviceState.mode = 'privileged';
+                    updatePrompt();
+                    return;
+                }
                 if (mainCommand === 'exit') {
                      if (deviceState.isSshSession) { window.parent.postMessage({ type: 'SSH_EXIT' }, '*'); return; }
                      appendToTerminal('Connection closed by foreign host.');
@@ -658,7 +670,20 @@
             }
 
             function processPrivilegedModeCommand(mainCommand, args, rawVal) {
-                if (mainCommand.startsWith('conf')) { deviceState.mode = 'config'; deviceState.configStack.push('privileged'); appendToTerminal('Enter configuration commands, one per line.  End with CNTL/Z.'); }
+                // ▼ 修正: conf〜configure とスペース区切りの t〜terminal を厳密にチェック ▼
+                if ('configure'.startsWith(mainCommand) && mainCommand.length >= 4) {
+                    if (args.length < 2) {
+                        appendToTerminal('% Incomplete command.');
+                    } else if (!'terminal'.startsWith(args[1].toLowerCase())) {
+                        showInvalidMarker(rawVal, args, 1);
+                    } else if (args.length > 2) {
+                        showInvalidMarker(rawVal, args, 2);
+                    } else {
+                        deviceState.mode = 'config';
+                        deviceState.configStack.push('privileged');
+                        appendToTerminal('Enter configuration commands, one per line.  End with CNTL/Z.');
+                    }
+                }
                 else if (mainCommand === 'exit') deviceState.mode = 'user';
                 else if (mainCommand === 'clear') {
                     if (args.length < 2) { appendToTerminal('% Incomplete command.'); }
@@ -835,7 +860,6 @@
                             if (args.length < 3) { appendToTerminal('% Incomplete command.'); break; }
                             const targets = parseInterfaceRange(args.slice(2).join(' '));
                             
-                            // ▼ 修正: targetsが空（パース失敗・プレフィックスなし）の場合はエラー ▼
                             if (targets.length === 0) { showInvalidMarker(rawVal, args, 2); break; }
 
                             const invalidFormat = targets.find(t => !validTypesRegex.test(t));
@@ -876,6 +900,8 @@
                     }
                     case 'vlan':
                         if (args[1]) {
+                            // ▼ 修正: vlan指定の文字種制限（数字、カンマ、ハイフンのみ許可） ▼
+                            if (!/^[\d,-]+$/.test(args[1])) { showInvalidMarker(rawVal, args, 1); break; }
                             deviceState.mode = 'vlan'; deviceState.configStack.push('config'); deviceState.currentVlan = args[1];
                             if (!deviceState.runningConfig.vlans[args[1]]) deviceState.runningConfig.vlans[args[1]] = { name: `VLAN${args[1]}`, status: 'active' };
                             updatePrompt();
@@ -915,8 +941,33 @@
                         if (args.length < 2) { appendToTerminal('% Incomplete command.'); break; }
                         if (args[1] === 'route') {
                             if (args.length < 5) { appendToTerminal('% Incomplete command.'); break; }
+                            
+                            const isValidIPv4 = (ipStr) => {
+                                const parts = ipStr.split('.');
+                                if (parts.length !== 4) return false;
+                                return parts.every(p => p !== '' && !isNaN(p) && parseInt(p) >= 0 && parseInt(p) <= 255);
+                            };
+
+                            if (!isValidIPv4(args[2])) { showInvalidMarker(rawVal, args, 2); break; }
+                            if (!isValidIPv4(args[3])) { showInvalidMarker(rawVal, args, 3); break; }
+                            
+                            const isInterface = /^(Ethernet|FastEthernet|GigabitEthernet|Serial|TenGigabitEthernet|Vlan|Loopback|Tunnel|Port-channel|e|fa|gi|se|vl|lo|tu|po)/i.test(args[4]);
+                            if (!isInterface && !isValidIPv4(args[4])) {
+                                showInvalidMarker(rawVal, args, 4); break;
+                            }
+
+                            let distance = 1;
+                            if (args.length === 6) {
+                                if (!/^\d+$/.test(args[5]) || parseInt(args[5]) < 1 || parseInt(args[5]) > 255) {
+                                    showInvalidMarker(rawVal, args, 5); break;
+                                }
+                                distance = parseInt(args[5]);
+                            } else if (args.length >= 7) {
+                                showInvalidMarker(rawVal, args, 6); break;
+                            }
+
                             if (!deviceState.runningConfig.routing) deviceState.runningConfig.routing = { staticRoutes: [] };
-                            deviceState.runningConfig.routing.staticRoutes.push({ destination: args[2], mask: args[3], nextHop: args[4], distance: args[5] ? parseInt(args[5]) : 1 });
+                            deviceState.runningConfig.routing.staticRoutes.push({ destination: args[2], mask: args[3], nextHop: args[4], distance: distance });
                         } else if (args[1] === 'nat') {
                              if (args.length < 9) { appendToTerminal('% Incomplete command.'); break; }
                             if (!deviceState.runningConfig.nat) deviceState.runningConfig.nat = {};
@@ -997,6 +1048,8 @@
                             break;
                         case 'channel-group':
                             if (args.length < 4) { appendToTerminal('% Incomplete command.'); return; }
+                            // ▼ 修正: IDの数値チェック ▼
+                            if (!/^\d+$/.test(args[1])) { showInvalidMarker(rawVal, args, 1); return; }
                             if (args[2] !== 'mode') { showInvalidMarker(rawVal, args, 2); return; }
                             if (!['active', 'passive', 'on'].includes(args[3])) { showInvalidMarker(rawVal, args, 3); return; }
                             if (!conf.channelGroup) conf.channelGroup = {};
@@ -1013,11 +1066,15 @@
                                 if (args.length < 3) { appendToTerminal('% Incomplete command.'); return; }
                                 if (args[2] !== 'vlan') { showInvalidMarker(rawVal, args, 2); return; } 
                                 if (args.length < 4) { appendToTerminal('% Incomplete command.'); return; }
+                                // ▼ 修正: access vlan は数値のみ許可 ▼
+                                if (!/^\d+$/.test(args[3])) { showInvalidMarker(rawVal, args, 3); return; }
                                 conf.switchport.access_vlan = args[3];
                             } else if (args[1] === 'voice') {
                                 if (args.length < 3) { appendToTerminal('% Incomplete command.'); return; }
                                 if (args[2] !== 'vlan') { showInvalidMarker(rawVal, args, 2); return; } 
                                 if (args.length < 4) { appendToTerminal('% Incomplete command.'); return; }
+                                // ▼ 修正: voice vlan は数値のみ許可 ▼
+                                if (!/^\d+$/.test(args[3])) { showInvalidMarker(rawVal, args, 3); return; }
                                 conf.switchport.voice_vlan = args[3];
                             } else if (args[1] === 'trunk') {
                                 if (args.length < 3) { appendToTerminal('% Incomplete command.'); return; }
@@ -1028,12 +1085,19 @@
                                 } else if (args[2] === 'allowed') {
                                     if (args.length < 4) { appendToTerminal('% Incomplete command.'); return; }
                                     let vlansStr = (args[3] === 'vlan' && args[4]) ? args[4] : (args[3] !== 'vlan' ? args[3] : '');
-                                    if (vlansStr) { conf.switchport.allowed_vlans = vlansStr.split(','); }
+                                    let targetIndex = (args[3] === 'vlan' && args[4]) ? 4 : 3;
+                                    if (vlansStr) { 
+                                        // ▼ 修正: allowed vlan の文字種制限（数字、カンマ、ハイフンのみ許可） ▼
+                                        if (!/^[\d,-]+$/.test(vlansStr)) { showInvalidMarker(rawVal, args, targetIndex); return; }
+                                        conf.switchport.allowed_vlans = vlansStr.split(','); 
+                                    }
                                     else { appendToTerminal('% Incomplete command.'); return; }
                                 } else if (args[2] === 'native') {
                                     if (args.length < 4) { appendToTerminal('% Incomplete command.'); return; }
                                     if (args[3] !== 'vlan') { showInvalidMarker(rawVal, args, 3); return; }
                                     if (args.length < 5) { appendToTerminal('% Incomplete command.'); return; }
+                                    // ▼ 修正: native vlan は数値のみ許可 ▼
+                                    if (!/^\d+$/.test(args[4])) { showInvalidMarker(rawVal, args, 4); return; }
                                     conf.switchport.native_vlan = args[4];
                                 } else { showInvalidMarker(rawVal, args, 2); return; }
                             } else if (args[1] === 'port-security') {
